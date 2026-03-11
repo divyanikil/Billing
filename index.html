@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Restaurant POS</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./app.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">🍽</div>
+        <div>
+          <div class="brandTitle" id="restaurantName">Restaurant</div>
+          <div class="brandSub">Simple POS • Menu • Billing • Reports</div>
+        </div>
+      </div>
+
+      <nav class="tabs" aria-label="Primary">
+        <button class="tab isActive" data-tab="pos">POS</button>
+        <button class="tab" data-tab="manage">Manage Menu</button>
+        <button class="tab" data-tab="report">Monthly Sales</button>
+      </nav>
+    </header>
+
+    <main class="container">
+      <section id="tab-pos" class="tabPanel isActive" aria-labelledby="POS">
+        <div class="posGrid">
+          <section class="card">
+            <div class="cardHeader">
+              <h2>Menu</h2>
+              <div class="row gap">
+                <input id="menuSearch" class="input" placeholder="Search items..." />
+              </div>
+            </div>
+            <div id="menuGrid" class="menuGrid" aria-live="polite"></div>
+          </section>
+
+          <aside class="card billCard">
+            <div class="cardHeader">
+              <h2>Cart & Bill</h2>
+              <button id="clearCartBtn" class="btn btnGhost">Clear cart</button>
+            </div>
+
+            <div id="cartList" class="cartList"></div>
+
+            <div class="billBox" id="billBox">
+              <div class="billRow">
+                <div class="muted">Subtotal</div>
+                <div id="subtotalText" class="mono">₹0.00</div>
+              </div>
+              <div class="billRow">
+                <div class="muted">Tax</div>
+                <div class="mono">₹0.00</div>
+              </div>
+              <div class="billRow billTotal">
+                <div>Total</div>
+                <div id="totalText" class="mono">₹0.00</div>
+              </div>
+
+              <div class="billActions">
+                <button id="payNowBtn" class="btn btnPrimary">Pay now (QR)</button>
+                <button id="completeSaleBtn" class="btn">Complete sale</button>
+                <button id="printBtn" class="btn btnGhost">Print bill</button>
+              </div>
+              <div id="posHint" class="hint"></div>
+            </div>
+
+            <div class="qrWrap" id="qrWrap" hidden>
+              <div class="qrHeader">
+                <div>
+                  <div class="qrTitle">Scan to Pay</div>
+                  <div class="muted">UPI QR (amount auto-filled)</div>
+                </div>
+                <button id="closeQrBtn" class="btn btnGhost">Close</button>
+              </div>
+              <div class="qrGrid">
+                <div id="qrcode" class="qrcode"></div>
+                <div class="qrMeta">
+                  <div class="kv">
+                    <div class="muted">Amount</div>
+                    <div id="qrAmount" class="mono">₹0.00</div>
+                  </div>
+                  <div class="kv">
+                    <div class="muted">UPI ID</div>
+                    <div id="qrUpi" class="mono">—</div>
+                  </div>
+                  <a id="upiLink" class="btn btnPrimary" href="#" target="_blank" rel="noreferrer">Open UPI app</a>
+                  <div class="hint">Tip: set your UPI ID in “Manage Menu” → Settings.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="printOnly" id="printBill">
+              <div class="printHeader">
+                <div class="printTitle" id="printRestaurantName">Restaurant</div>
+                <div class="muted" id="printDate"></div>
+              </div>
+              <div id="printItems" class="printItems"></div>
+              <div class="printTotal">
+                <div>Total</div>
+                <div id="printTotalText" class="mono">₹0.00</div>
+              </div>
+              <div class="printFooter muted">Thank you!</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="tab-manage" class="tabPanel" aria-labelledby="Manage Menu">
+        <div class="twoCol">
+          <section class="card">
+            <div class="cardHeader">
+              <h2>Menu items</h2>
+              <button id="resetMenuBtn" class="btn btnGhost">Reset to defaults</button>
+            </div>
+            <div class="tableWrap">
+              <table class="table" aria-label="Menu table">
+                <thead>
+                  <tr>
+                    <th>Image</th>
+                    <th>Name</th>
+                    <th class="right">Price</th>
+                    <th class="right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="menuTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="cardHeader">
+              <h2 id="formTitle">Add item</h2>
+              <button id="cancelEditBtn" class="btn btnGhost" hidden>Cancel edit</button>
+            </div>
+            <form id="menuForm" class="form">
+              <input type="hidden" id="itemId" />
+              <label class="label">
+                <span>Name</span>
+                <input id="itemName" class="input" placeholder="e.g., Idly" required />
+              </label>
+              <label class="label">
+                <span>Price (₹)</span>
+                <input id="itemPrice" class="input" type="number" min="0" step="0.5" placeholder="e.g., 30" required />
+              </label>
+              <label class="label">
+                <span>Image URL (optional)</span>
+                <input id="itemImage" class="input" placeholder="https://..." />
+              </label>
+              <div class="row gap">
+                <button class="btn btnPrimary" type="submit">Save item</button>
+                <button class="btn" type="button" id="previewBtn">Preview</button>
+              </div>
+              <div class="preview" id="previewCard" hidden></div>
+            </form>
+
+            <div class="divider"></div>
+
+            <div class="cardHeader">
+              <h2>Settings</h2>
+            </div>
+            <form id="settingsForm" class="form">
+              <label class="label">
+                <span>Restaurant name</span>
+                <input id="settingsRestaurantName" class="input" placeholder="My Restaurant" />
+              </label>
+              <label class="label">
+                <span>UPI ID (for QR)</span>
+                <input id="settingsUpiId" class="input" placeholder="yourname@bank" />
+              </label>
+              <div class="row gap">
+                <button class="btn btnPrimary" type="submit">Save settings</button>
+                <button class="btn btnGhost" type="button" id="exportDataBtn">Export data</button>
+                <button class="btn btnGhost" type="button" id="importDataBtn">Import data</button>
+              </div>
+              <input id="importFile" type="file" accept="application/json" hidden />
+              <div class="hint">Export/Import includes menu + sales history (stored in your browser).</div>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <section id="tab-report" class="tabPanel" aria-labelledby="Monthly Sales">
+        <section class="card">
+          <div class="cardHeader">
+            <h2>Monthly sales report</h2>
+            <div class="row gap">
+              <input id="monthPicker" class="input" type="month" />
+              <button id="exportReportBtn" class="btn btnGhost">Export CSV</button>
+              <button id="clearSalesBtn" class="btn btnDanger">Clear sales history</button>
+            </div>
+          </div>
+
+          <div class="reportGrid">
+            <div class="stat">
+              <div class="muted">Orders</div>
+              <div id="statOrders" class="statVal">0</div>
+            </div>
+            <div class="stat">
+              <div class="muted">Revenue</div>
+              <div id="statRevenue" class="statVal mono">₹0.00</div>
+            </div>
+            <div class="stat">
+              <div class="muted">Avg / order</div>
+              <div id="statAvg" class="statVal mono">₹0.00</div>
+            </div>
+          </div>
+
+          <div class="twoCol reportTwoCol">
+            <div>
+              <h3 class="sectionTitle">Orders</h3>
+              <div id="ordersList" class="ordersList"></div>
+            </div>
+            <div>
+              <h3 class="sectionTitle">Top items</h3>
+              <div id="topItems" class="topItems"></div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="footer muted">
+      Built with HTML, CSS & JS • Works offline after first load (data saved in this browser)
+    </footer>
+  </body>
+</html>
